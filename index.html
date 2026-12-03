@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gördüm İstanbul PoC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: civic, calm, quick — a tool used on the pavement in 30 seconds.
+   IDEA: the dark-blue İstanbul street-name plate; every case is a small plate.
+   PICTURE: a schematic Nişantaşı street map where you drop the pin; the case plate with its status track.
+   COLOUR and TYPE: street-sign navy, white, road-works orange accent; Barlow Semi Condensed + Inter.
+   LAYOUT: one phone column; app bar, pilot plate, list, sticky "Bildir" button; wizard in one calm column. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fb,#0a1226);--card:light-dark(#fff,#121d3a);--ink:light-dark(#0d1b3d,#e8edf8);--mute:light-dark(#56627e,#9aa6c4);--line:light-dark(#dbe1ee,#24335c);--navy:#17357a;--navy2:#0f2659;--or:#ff6a13;--ok:#1d8a4e;--warn:#b8860b;--red:#c62828}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.sig{font-family:"Barlow Semi Condensed",Inter,sans-serif;margin:0;line-height:1.05}
+.app{max-width:560px;margin:0 auto;min-height:100vh;padding-bottom:110px}
+.bar{background:var(--navy);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5}
+.plate{border:2px solid #fff;border-radius:6px;padding:3px 10px;font:700 22px "Barlow Semi Condensed";letter-spacing:.5px}
+.bar small{opacity:.8;font-size:13px}
+.bar button{margin-left:auto;background:none;border:1px solid #fff6;color:#fff;border-radius:8px;min-height:40px;padding:0 12px;font:inherit;font-size:14px}
+.band{padding:18px 16px}
+.hero{background:var(--navy2);color:#fff;padding:22px 16px 26px;position:relative;overflow:hidden}
+.sign{background:var(--navy);border:3px solid #fff;border-radius:10px;padding:14px 16px;box-shadow:0 6px 0 #0006;max-width:360px}
+.sign h1{font-size:34px}.sign p{margin:4px 0 0;font-size:14px;opacity:.85}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px}
+.stat{background:#ffffff14;border-radius:10px;padding:10px}.stat b{display:block;font:700 30px "Barlow Semi Condensed"}.stat span{font-size:13px;opacity:.85}
+h2{font-size:26px;margin:4px 0 10px}
+.case{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px;cursor:pointer;width:100%;text-align:left;color:inherit;font:inherit}
+.thumb{width:64px;height:64px;border-radius:8px;object-fit:cover;background:var(--navy);display:grid;place-items:center;color:#fff;font:700 13px "Barlow Semi Condensed"}
+.case h3{font-size:19px}.case p{margin:2px 0;font-size:14px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip{display:inline-block;font-size:13px;font-weight:600;padding:2px 9px;border-radius:99px;color:#fff;white-space:nowrap}
+.s0{background:#5a6a92}.s1{background:var(--navy)}.s2{background:var(--warn)}.s3{background:var(--ok)}.s4{background:var(--red)}
+.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;background:var(--or);color:#fff;border:0;border-radius:99px;min-height:56px;padding:0 34px;font:700 22px "Barlow Semi Condensed";box-shadow:0 8px 24px #ff6a1366;z-index:6}
+.fab:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.step h3{font-size:21px;margin-bottom:8px}.step h3 i{font-style:normal;color:var(--or);margin-right:6px}
+.photo{border:2px dashed var(--line);border-radius:12px;min-height:150px;display:grid;place-items:center;text-align:center;color:var(--mute);cursor:pointer;overflow:hidden}
+.photo img{width:100%;max-height:260px;object-fit:cover;display:block}
+.cats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cat{min-height:52px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;font:500 15px Inter;text-align:left;padding:8px 10px}
+.cat[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+textarea,input[type=text],input[type=email]{width:100%;font:16px Inter;padding:12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+textarea{min-height:96px;resize:vertical}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+.map{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line);touch-action:manipulation}
+.map svg{display:block;width:100%;height:auto;cursor:crosshair}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.btn{min-height:44px;border-radius:10px;border:1.5px solid var(--navy);background:var(--navy);color:#fff;font:600 15px Inter;padding:0 16px}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.or{background:var(--or);border-color:var(--or)}
+.btn:disabled{opacity:.45}
+.route{background:light-dark(#eef2fb,#0f1a36);border-left:4px solid var(--or);border-radius:8px;padding:10px 12px;font-size:15px}
+.route b{display:block;font:700 20px "Barlow Semi Condensed"}
+.alert{background:#c628281a;border:1px solid var(--red);border-radius:10px;padding:10px 12px;font-size:15px;margin-top:8px}
+.mail{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.track{list-style:none;margin:0;padding:0}
+.track li{position:relative;padding:0 0 14px 26px;font-size:15px}
+.track li::before{content:"";position:absolute;left:5px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--navy)}
+.track li::after{content:"";position:absolute;left:10px;top:20px;bottom:0;width:2px;background:var(--line)}
+.track li:last-child::after{display:none}
+.track time{display:block;font-size:13px;color:var(--mute);white-space:nowrap}
+.tn{font:700 24px "Barlow Semi Condensed";color:var(--or)}
+.note{font-size:13px;color:var(--mute)}
+.empty{text-align:center;color:var(--mute);padding:28px 10px}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;z-index:9;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+.toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<input type="file" id="file" accept="image/*" capture="environment" hidden>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const CATS=[
+ {id:'yol',n:'Yol & kaldırım',h:'çukur, kırık taş, rampa'},
+ {id:'isik',n:'Sokak aydınlatması',h:'yanmayan lamba'},
+ {id:'cop',n:'Çöp & temizlik',h:'taşan konteyner'},
+ {id:'su',n:'Su & kanalizasyon',h:'patlak boru, rögar'},
+ {id:'park',n:'Park & ağaç',h:'devrilen dal, bakım'},
+ {id:'trafik',n:'Trafik & sinyal',h:'ışık arızası, tabela'},
+ {id:'isgal',n:'İşgal & otopark',h:'kaldırıma park'},
+ {id:'gaz',n:'Doğalgaz',h:'koku, hasarlı hat'},
+ {id:'elek',n:'Elektrik hattı',h:'sarkan kablo'},
+ {id:'firsat',n:'Fırsat & öneri',h:'bank, bisiklet yolu'}];
+const INST={
+ sisli:{n:'Şişli Belediyesi',u:'ilgili müdürlük',c:'Çözüm Merkezi'},
+ ibb:{n:'İBB',u:'Beyaz Masa',c:'153'},
+ iski:{n:'İSKİ',u:'Arıza ihbar',c:'185'},
+ igdas:{n:'İGDAŞ',u:'Acil',c:'187'},
+ bedas:{n:'BEDAŞ',u:'Arıza / aydınlatma',c:'186'}};
+const MAIN=/cadde|cad\.|bulvar|ana yol|halaskargazi|rumeli|valikona|büyükdere|maçka/i;
+function route(cat,d){
+ const r=(k,u,w)=>({...INST[k],k,u:u||INST[k].u,why:w});
+ switch(cat){
+  case'yol':return MAIN.test(d)?r('ibb','Yol Bakım','Ana arterdeki yol İBB sorumluluğunda'):r('sisli','Fen İşleri','Ara sokak ilçe belediyesinin sorumluluğunda');
+  case'isik':return r('bedas',0,'Sokak aydınlatması elektrik dağıtım şirketinin işi');
+  case'cop':return r('sisli','Temizlik İşleri','Çöp toplama ilçe belediyesinde');
+  case'su':return r('iski',0,'Su ve kanalizasyon İSKİ’de');
+  case'park':return /maçka/i.test(d)?r('ibb','Park Bahçe','Maçka Parkı İBB yönetiminde'):r('sisli','Park ve Bahçeler','Mahalle parkları ilçe belediyesinde');
+  case'trafik':return r('ibb','Ulaşım / Trafik','Sinyalizasyon İBB’de');
+  case'isgal':return r('sisli','Zabıta','Kaldırım işgali zabıtanın işi');
+  case'gaz':return r('igdas',0,'Doğalgaz hattı İGDAŞ’ta');
+  case'elek':return r('bedas',0,'Elektrik şebekesi BEDAŞ’ta');
+  default:return r('sisli','Öneri / Çözüm Merkezi','Öneriler önce ilçe belediyesine; kopyası İBB Beyaz Masa’ya');}
+}
+const ST=['Gönderildi','Kurumca alındı','İnceleniyor','Çözüldü','Reddedildi / yönlendirildi'];
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const fmt=t=>{const d=new Date(t);return `${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`};
+const now=Date.now();
+let cases=store.get('gordum.cases',null)||[
+ {id:'GRD-0001',sample:1,cat:'isik',desc:'Abdi İpekçi Cd. 40 önündeki iki sokak lambası üç gündür yanmıyor.',lat:41.0489,lng:28.9952,created:now-86400e3*2,inst:route('isik',''),st:3,ext:'BEDAŞ-2026-118402',ev:[[now-86400e3*2,'Vaka oluşturuldu, BEDAŞ’a e-posta ile gönderildi'],[now-86400e3*2+3600e3,'BEDAŞ-2026-118402 takip no ile açıldı'],[now-86400e3,'Ekip yönlendirildi'],[now-3600e3*5,'Lambalar değiştirildi, kapatıldı']]},
+ {id:'GRD-0002',sample:1,cat:'isgal',desc:'Teşvikiye Camii yanındaki kaldırım sürekli araç parkı nedeniyle kapalı, bebek arabası geçemiyor.',lat:41.0512,lng:28.9958,created:now-3600e3*20,inst:route('isgal',''),st:2,ext:'ŞB-ZBT-48213',ev:[[now-3600e3*20,'Vaka oluşturuldu, Şişli Belediyesi Zabıta’ya gönderildi'],[now-3600e3*18,'ŞB-ZBT-48213 takip no ile açıldı'],[now-3600e3*6,'İnceleme için zabıta ekibi atandı']]}];
+let demoTo=store.get('gordum.to','');
+let draft=null,view='home',cur=null;
+const save=()=>store.set('gordum.cases',cases);
+const A=document.getElementById('app'),F=document.getElementById('file');
+const toast=m=>{const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2600)};
+const catN=id=>(CATS.find(c=>c.id===id)||{}).n;
+const bar=(sub,back)=>`<div class="bar">${back?'<button data-a="home" aria-label="Geri" style="margin:0">←</button>':''}<span class="plate">Gördüm</span><small>${sub}</small>${back?'':'<button data-a="set">Ayarlar</button>'}</div>`;
+const thumb=c=>c.photo?`<img class="thumb" src="${c.photo}" alt="">`:`<div class="thumb">${esc(c.inst.n)}</div>`;
+
+function home(){
+ const open=cases.filter(c=>c.st<3).length,done=cases.filter(c=>c.st===3).length;
+ A.innerHTML=bar('İstanbul vatandaş bildirimi')+`
+ <div class="hero"><div class="sign"><h1>Teşvikiye Mh.</h1><p>Nişantaşı pilot bölgesi · Şişli</p></div>
+ <div class="stats"><div class="stat"><b>${cases.length}</b><span>bildirimim</span></div><div class="stat"><b>${open}</b><span>açık</span></div><div class="stat"><b>${done}</b><span>çözüldü</span></div></div></div>
+ <div class="band"><h2>Bildirimlerim</h2>
+ ${cases.length?cases.slice().sort((a,b)=>b.created-a.created).map(c=>`<button class="case" data-open="${esc(c.id)}">${thumb(c)}<div><h3>${esc(catN(c.cat))}</h3><p>${esc(c.desc)}</p><p><span class="chip s${c.st}">${ST[c.st]}</span> · ${esc(c.inst.n)} · ${fmt(c.created)}</p></div></button>`).join(''):'<div class="empty">Henüz bildirimin yok. Gördüğün ilk sorunu aşağıdan bildir.</div>'}
+ ${cases.some(c=>c.sample)?'<p class="note">GRD-0001 ve GRD-0002 örnek kayıtlardır.</p>':''}</div>
+ <button class="fab" data-a="new">+ Bildir</button>`;
+}
+
+const LNG0=28.982,LNG1=29.000,LAT0=41.058,LAT1=41.042;
+const toXY=(la,ln)=>[(ln-LNG0)/(LNG1-LNG0)*320,(LAT0-la)/(LAT0-LAT1)*240];
+function mapSvg(){
+ const p=draft.lat?toXY(draft.lat,draft.lng):null;
+ const lbl=(x,y,t,r)=>`<text x="${x}" y="${y}" transform="rotate(${r||0} ${x} ${y})" font-size="9" font-family="Inter" fill="currentColor" opacity=".75">${t}</text>`;
+ return `<svg id="map" viewBox="0 0 320 240" role="img" aria-label="Nişantaşı şematik haritası, konumu işaretlemek için dokunun" style="color:var(--ink);background:light-dark(#e9edf5,#0f1a36)">
+ <path d="M238 182 L320 160 L320 240 L228 240 Z" fill="#7fbf8e" opacity=".55"/>
+ <g stroke="light-dark(#fff,#2b3b66)" stroke-linecap="round" fill="none" style="stroke:light-dark(#fff,#2b3b66)">
+ <path d="M95 0 L80 240" stroke-width="12"/><path d="M90 86 L205 113" stroke-width="10"/><path d="M205 113 L180 0" stroke-width="9"/><path d="M205 113 L292 172" stroke-width="9"/><path d="M205 113 L320 96" stroke-width="8"/><path d="M140 0 L150 240" stroke-width="5"/><path d="M0 160 L320 140" stroke-width="5"/></g>
+ ${lbl(98,40,'Halaskargazi Cd.',-81)}${lbl(108,90,'Rumeli Cd.',13)}${lbl(190,50,'Valikonağı Cd.',-77)}${lbl(222,138,'Abdi İpekçi Cd.',34)}${lbl(240,100,'Teşvikiye Cd.',-8)}${lbl(262,214,'Maçka Parkı')}${lbl(8,12,'Osmanbey ↖')}
+ <circle cx="205" cy="113" r="5" fill="var(--or)"/>
+ ${p?`<g transform="translate(${p[0]} ${p[1]})"><ellipse cy="2" rx="7" ry="3" fill="#0004"/><path d="M0 0 C-10 -14 -10 -26 0 -26 C10 -26 10 -14 0 0Z" fill="var(--or)" stroke="#fff" stroke-width="1.5"/><circle cy="-18" r="3.5" fill="#fff"/></g>`:''}
+ </svg>`;
+}
+function wizard(){
+ const d=draft,r=d.cat?route(d.cat,d.desc):null;
+ const ok=d.photo&&d.cat&&d.desc.trim().length>=10&&d.lat;
+ A.innerHTML=bar('Yeni bildirim',1)+`<div class="band">
+ <div class="step"><h3><i>1</i>Fotoğraf</h3><div class="photo" data-a="photo" role="button" tabindex="0">${d.photo?`<img src="${d.photo}" alt="Çekilen fotoğraf">`:'<div>Dokun: kamerayı aç<br><span class="hint">Telefonda doğrudan kamera açılır</span></div>'}</div>
+ <p class="hint">Yüz ve plakaları kadraja almamaya çalış (KVKK).</p></div>
+ <div class="step"><h3><i>2</i>Konum</h3><div class="map">${mapSvg()}</div>
+ <div class="row"><button class="btn ghost" data-a="gps">GPS ile bul</button><span class="note" id="loc">${d.lat?`${d.lat.toFixed(5)}, ${d.lng.toFixed(5)} ${d.src==='gps'?'(GPS)':'(haritadan)'}`:'Haritaya dokunarak işaretle'}</span></div></div>
+ <div class="step"><h3><i>3</i>Kategori</h3><div class="cats">${CATS.map(c=>`<button class="cat" data-cat="${c.id}" aria-pressed="${d.cat===c.id}">${c.n}<br><span class="hint" style="margin:0">${c.h}</span></button>`).join('')}</div>
+ ${d.cat==='gaz'?'<div class="alert"><b>Gaz kokusu acildir.</b> Önce İGDAŞ 187’yi ara, sonra buradan kayıt aç.</div>':''}</div>
+ <div class="step"><h3><i>4</i>Kısa açıklama</h3><textarea id="desc" maxlength="280" placeholder="Örn: Rumeli Cd. 12 önünde kaldırım taşları kırık, yaşlılar düşüyor.">${esc(d.desc)}</textarea><p class="hint"><span id="cnt">${d.desc.length}</span>/280 · Sokak/cadde adı yazmak doğru birimi bulmayı kolaylaştırır</p></div>
+ <div class="step" id="rt">${rtHtml(r)}</div>
+ <button class="btn or" style="width:100%;min-height:54px;font-size:17px" data-a="send" ${ok?'':'disabled'}>Gönder</button>
+ <p class="hint" style="text-align:center">${ok?'Hazır':'Fotoğraf, konum, kategori ve en az 10 karakter açıklama gerekli'}</p></div>`;
+}
+const rtHtml=r=>`<h3><i>→</i>Kime gidecek</h3>${r?`<div class="route"><b>${esc(r.n)} · ${esc(r.u)}</b>${esc(r.why)}. Telefon kanalı: ${esc(r.c)}</div>`:'<p class="hint">Kategori seçince otomatik belirlenir.</p>'}`;
+
+function mail(c){
+ const to=demoTo||'(Ayarlar’dan demo alıcı gir)';
+ const sub=`[Gördüm ${c.id}] ${catN(c.cat)} – Şişli/Nişantaşı`;
+ const body=`Sayın ${c.inst.n} ${c.inst.u},\n\nVatandaş bildirimi aşağıdadır.\n\nVaka no: ${c.id}\nKategori: ${catN(c.cat)}\nAçıklama: ${c.desc}\nKonum: ${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}\nHarita: https://maps.google.com/?q=${c.lat.toFixed(5)},${c.lng.toFixed(5)}\nTarih: ${fmt(c.created)}\nFotoğraf: ektedir\n\nLütfen yanıtınızda kurum başvuru/takip numaranızı belirtiniz.\n\nGördüm İstanbul – Nişantaşı pilotu`;
+ return{to,sub,body,href:`mailto:${encodeURIComponent(demoTo)}?subject=${encodeURIComponent(sub)}&body=${encodeURIComponent(body)}`};
+}
+function detail(){
+ const c=cases.find(x=>x.id===cur);if(!c)return go('home');
+ const m=mail(c);
+ A.innerHTML=bar(c.id,1)+`<div class="band">
+ ${c.photo?`<img src="${c.photo}" alt="" style="width:100%;border-radius:12px;max-height:240px;object-fit:cover">`:''}
+ <div class="step" style="margin-top:12px"><span class="chip s${c.st}">${ST[c.st]}</span><h2 style="margin-top:8px">${esc(catN(c.cat))}</h2><p style="margin:0">${esc(c.desc)}</p>
+ <p class="hint">${esc(c.inst.n)} · ${esc(c.inst.u)} · <a href="https://maps.google.com/?q=${c.lat},${c.lng}">Haritada aç</a></p>
+ ${c.ext?`<p style="margin:10px 0 0">Kurum takip no<br><span class="tn">${esc(c.ext)}</span></p>`:'<p class="hint">Kurum takip numarası bekleniyor.</p>'}</div>
+ <div class="step"><h3>Durum geçmişi</h3><ol class="track">${c.ev.map(e=>`<li><time>${fmt(e[0])}</time>${esc(e[1])}</li>`).join('')}</ol></div>
+ <div class="step"><h3>Kuruma giden e-posta</h3><div class="mail">Kime: ${esc(m.to)}\nKonu: ${esc(m.sub)}\n\n${esc(m.body)}</div>
+ <div class="row"><button class="btn" data-a="copy">E-postayı kopyala</button>${demoTo?`<a class="btn ghost" style="display:inline-flex;align-items:center;text-decoration:none" href="${esc(m.href)}">Posta uygulamasında aç</a>`:''}</div>
+ <p class="note">Bu demoda e-posta otomatik gönderilmez; kopyalayıp kendi postanla gönderebilirsin. Gerçek sürümde sunucu, fotoğraf ekli olarak gönderir.</p></div>
+ <div class="step"><h3>Kurum yanıtını işle</h3><p class="hint" style="margin:0 0 8px">Kurumdan gelen e-postayı yapıştır; takip no ve durum otomatik çıkarılır.</p>
+ <textarea id="reply" placeholder="Örn: Başvurunuz 2026/48213 numarası ile kayda alınmıştır. Ekiplerimiz incelemektedir."></textarea>
+ <div class="row"><button class="btn" data-a="parse">Yanıtı işle</button>${c.st<3?'<button class="btn ghost" data-a="sim">Kurum yanıtını simüle et</button>':''}</div></div>
+ ${c.sample?'':'<button class="btn ghost" data-a="del" style="width:100%">Bu bildirimi sil</button>'}</div>`;
+}
+function settings(){
+ A.innerHTML=bar('Ayarlar',1)+`<div class="band"><div class="step"><h3>Demo alıcı e-postası</h3>
+ <p class="hint" style="margin:0 0 8px">Pilot doğrulanana kadar tüm bildirimler kurum yerine bu adrese gider (ör. kendi adresin).</p>
+ <input type="email" id="to" value="${esc(demoTo)}" placeholder="ornek@posta.com"><div class="row"><button class="btn" data-a="saveto">Kaydet</button></div></div>
+ <div class="step"><h3>Yönlendirme tablosu</h3><ol class="track">${CATS.map(c=>{const r=route(c.id,'');return`<li><b>${c.n}</b> → ${esc(r.n)} · ${esc(r.u)}</li>`}).join('')}</ol>
+ <p class="note">Yol & kaldırım: açıklamada cadde/bulvar adı geçerse İBB, yoksa Şişli Belediyesi. Pilot öncesi kurumlarla teyit edilecek.</p></div>
+ <button class="btn ghost" data-a="reset" style="width:100%">Tüm demo verisini sıfırla</button></div>`;
+}
+function go(v){view=v;({home,new:wizard,detail,set:settings})[v]();window.scrollTo(0,0)}
+function addEv(c,t){c.ev.push([Date.now(),t])}
+function parse(c,txt){
+ const m=txt.match(/(?:başvuru|basvuru|takip|kayıt|kayit|evrak|talep)\s*(?:no|numarası|numarasi|numaranız)?\s*[:#]?\s*(?=\S*\d)([A-ZÇĞİÖŞÜ0-9][A-ZÇĞİÖŞÜ0-9\-\/]{3,})/i)||txt.match(/\b(\d{4}\/\d{3,})\b/);
+ let st=null;
+ if(/çözül|giderild|tamamlan|onarıl|kapatıl/i.test(txt))st=3;else if(/yetki alanı dışında|reddedil|iade edil/i.test(txt))st=4;else if(/incele|ekip|planlan|değerlendir/i.test(txt))st=2;else if(m)st=1;
+ if(!m&&st===null)return toast('Takip no veya durum bulunamadı');
+ if(m&&!c.ext){c.ext=m[1];addEv(c,`Başvurunuz ${m[1]} takip no ile ${fmt(Date.now())}’de açılmıştır`)}
+ if(st!==null&&st>c.st){c.st=st;addEv(c,'Kurum yanıtı: '+ST[st])}
+ save();detail();toast('Vaka güncellendi');
+}
+const SIM=[c=>`Sayın vatandaş, Başvuru no: ${c.inst.k==='sisli'?'ŞB':c.inst.n}-2026/${Math.floor(10000+Math.random()*89999)}. Başvurunuz kayda alınmıştır.`,()=>'Bildiriminiz ekibimizce incelenmektedir.',()=>'Bildirdiğiniz sorun ekiplerimizce giderilmiş, kaydınız kapatılmıştır.'];
+async function shrink(file){
+ const img=new Image();img.src=URL.createObjectURL(file);await img.decode();
+ const s=Math.min(1,720/Math.max(img.width,img.height)),cv=document.createElement('canvas');
+ cv.width=img.width*s;cv.height=img.height*s;cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+ return cv.toDataURL('image/jpeg',.7);
+}
+F.addEventListener('change',async()=>{const f=F.files[0];if(!f)return;try{draft.photo=await shrink(f);wizard()}catch(e){toast('Fotoğraf okunamadı')}F.value=''});
+A.addEventListener('input',e=>{if(e.target.id==='desc'){draft.desc=e.target.value;document.getElementById('cnt').textContent=draft.desc.length;document.getElementById('rt').innerHTML=rtHtml(draft.cat?route(draft.cat,draft.desc):null);const ok=draft.photo&&draft.cat&&draft.desc.trim().length>=10&&draft.lat;const b=A.querySelector('[data-a=send]');b.disabled=!ok;b.nextElementSibling.textContent=ok?'Hazır':'Fotoğraf, konum, kategori ve en az 10 karakter açıklama gerekli'}});
+A.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.a==='photo')F.click()});
+A.addEventListener('click',async e=>{
+ const svg=e.target.closest('#map');
+ if(svg){const b=svg.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*320,y=(e.clientY-b.top)/b.height*240;draft.lng=LNG0+x/320*(LNG1-LNG0);draft.lat=LAT0-y/240*(LAT0-LAT1);draft.src='map';wizard();return}
+ const t=e.target.closest('[data-a],[data-open],[data-cat]');if(!t)return;
+ if(t.dataset.open){cur=t.dataset.open;return go('detail')}
+ if(t.dataset.cat){draft.cat=t.dataset.cat;return wizard()}
+ const a=t.dataset.a,c=cases.find(x=>x.id===cur);
+ if(a==='home')return go('home');
+ if(a==='set')return go('set');
+ if(a==='new'){draft={photo:null,cat:null,desc:'',lat:null,lng:null};return go('new')}
+ if(a==='photo')return F.click();
+ if(a==='gps'){
+  const fail=()=>toast('Bu önizlemede konum izni yok — haritadan işaretle');
+  try{navigator.geolocation.getCurrentPosition(p=>{const{latitude:la,longitude:ln}=p.coords;if(la<LAT1||la>LAT0||ln<LNG0||ln>LNG1){toast('Pilot bölgesi dışındasın: şimdilik yalnız Nişantaşı');return}draft.lat=la;draft.lng=ln;draft.src='gps';wizard()},fail,{timeout:6000})}catch(err){fail()}return}
+ if(a==='send'){
+  const n=cases.length+1,id='GRD-'+String(n).padStart(4,'0'),inst=route(draft.cat,draft.desc);
+  const nc={id,cat:draft.cat,desc:draft.desc.trim(),lat:draft.lat,lng:draft.lng,photo:draft.photo,created:Date.now(),inst,st:0,ext:null,ev:[]};
+  addEv(nc,`Vaka oluşturuldu, ${inst.n} ${inst.u}’ne e-posta hazırlandı`);
+  cases.push(nc);save();cur=id;go('detail');toast(id+' oluşturuldu');return}
+ if(a==='copy'){const m=mail(c);try{await navigator.clipboard.writeText(`Kime: ${m.to}\nKonu: ${m.sub}\n\n${m.body}`);toast('Kopyalandı')}catch(err){toast('Kopyalanamadı; metni elle seç')}return}
+ if(a==='parse'){const v=document.getElementById('reply').value.trim();if(v)parse(c,v);return}
+ if(a==='sim'){const i=c.ext?Math.min(c.st,2):0;parse(c,SIM[i](c));return}
+ if(a==='del'){cases=cases.filter(x=>x.id!==cur);save();return go('home')}
+ if(a==='saveto'){demoTo=document.getElementById('to').value.trim();store.set('gordum.to',demoTo);toast('Kaydedildi');return}
+ if(a==='reset'){try{localStorage.removeItem('gordum.cases')}catch(err){}location.reload()}
+});
+go('home');
+}
+</script>
+</body>
+</html>
